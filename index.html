@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phrasal Verbs Studio</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Ар талын гоёл шар хавтан -->
+    <div class="studio-backdrop-sheet" aria-hidden="true"></div>
+
+    <div class="container">
+        <header class="studio-header">
+            <div class="top-utility-bar">
+                <div class="rank-pill" id="rank-badge">🏅 Rookie • 0 XP</div>
+                <div class="utility-actions">
+                    <button class="icon-pill-btn" onclick="toggleSound()" id="sound-toggle-btn" title="Дуу хаах/нээх">🔊</button>
+                    <button class="icon-pill-btn" onclick="openDictionary()" title="Бүх 136 үг харах">📖 Толь</button>
+                </div>
+            </div>
+            <div class="studio-title-wrap">
+                <span class="studio-kicker">PHRASAL VERBS EDITION</span>
+                <h1>Phrasal Verbs Studio</h1>
+                <p class="subtitle">136 хэллэг • 408 жишээ өгүүлбэр • Ухаалаг давталт</p>
+            </div>
+        </header>
+
+        <!-- Ахицын самбар -->
+        <div class="mastery-dashboard">
+            <div class="stat-box mastered">
+                <span id="stat-mastered">0</span>
+                <label>Цээжилсэн</label>
+            </div>
+            <div class="stat-box learning">
+                <span id="stat-learning">0</span>
+                <label>Давтах</label>
+            </div>
+            <div class="stat-box unseen">
+                <span id="stat-unseen">136</span>
+                <label>Шинэ үг</label>
+            </div>
+        </div>
+
+        <!-- Эхлэх цэс -->
+        <div id="menu-screen" class="card studio-card">
+            <div class="filter-bar">
+                <label for="pool-select">Аль үгнүүдийг давтах вэ?</label>
+                <select id="pool-select">
+                    <option value="smart">⚡ Ухаалаг горим (Алдсан + Шинэ - 15 ш)</option>
+                    <option value="mistakes">🔥 Зөвхөн алдсан үгнүүдээ давтах</option>
+                    <option value="all">🏆 Бүх 136 үгээр шалгалт өгөх</option>
+                </select>
+            </div>
+
+            <h2>Дасгалын төрлөө сонгоно уу:</h2>
+            <div class="mode-buttons">
+                <button class="mode-btn flashcard-mode" onclick="startSession('flashcard')">
+                    <span class="mode-title">0. Flashcards (Tinder Swipe)</span>
+                    <span class="mode-desc">Баруун тийш шударвал "Мэднэ", зүүн тийш шударвал "Давтана".</span>
+                </button>
+                <button class="mode-btn" onclick="startSession('prep')">
+                    <span class="mode-title">1. Particle олох</span>
+                    <span class="mode-desc">Үндсэн үйл үгийн ард орох зөв угтвар/дайврыг 4 сонголтоос олно.</span>
+                </button>
+                <button class="mode-btn" onclick="startSession('trans')">
+                    <span class="mode-title">2. Орчуулга олох</span>
+                    <span class="mode-desc">Англи phrasal verb-ийн зөв монгол орчуулгыг олно.</span>
+                </button>
+                <button class="mode-btn" onclick="startSession('sentence')">
+                    <span class="mode-title">3. Өгүүлбэрт оруулах</span>
+                    <span class="mode-desc">Өөр өөр жишээ өгүүлбэрээс утгад тохирох хэллэгийг олно.</span>
+                </button>
+                <button class="mode-btn typing-mode" onclick="startSession('typing')">
+                    <span class="mode-title">4. Өөрөө бичих (Spelling)</span>
+                    <span class="mode-desc">Монгол утга ба жишээ өгүүлбэрийг харж англи хэллэгийг гараар бичнэ.</span>
+                </button>
+            </div>
+
+            <button class="reset-progress-btn" onclick="resetAllProgress()">Ахицыг тэглэх (Reset)</button>
+        </div>
+
+        <!-- TINDER FLASHCARD ГОРИМ -->
+        <div id="flashcard-screen" class="card studio-card hidden">
+            <div class="quiz-header">
+                <button class="back-btn" onclick="goHome()">← Цэс</button>
+                <div class="fc-badges-row">
+                    <div id="fc-combo-pill" class="combo-pill hidden">🔥 2x</div>
+                    <div class="fc-progress-pill">
+                        <span id="fc-counter">1 / 15</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="progress-bar thin-bar">
+                <div id="fc-progress-fill"></div>
+            </div>
+
+            <!-- 3D & Tinder Swipe Scene -->
+            <div class="scene" id="card-scene">
+                <div class="ambient-glow" id="ambient-glow"></div>
+
+                <!-- Tinder Stamp Overlay -->
+                <div id="stamp-know" class="swipe-stamp stamp-know">МЭДНЭ ✓</div>
+                <div id="stamp-dont-know" class="swipe-stamp stamp-dont-know">ДАВТАХ ✕</div>
+
+                <div class="flashcard-3d" id="flashcard-3d">
+                    <!-- Картны урд тал -->
+                    <div class="card-face card-front">
+                        <div class="card-top-bar">
+                            <span class="fc-badge">PHRASAL VERB</span>
+                            <button class="audio-btn" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="speakWord(event, 'word')" title="Дуудлага сонсох">
+                                🔊
+                            </button>
+                        </div>
+
+                        <div class="card-center-content">
+                            <h2 id="fc-word">ask around</h2>
+                            <span class="fc-phonetic" id="fc-index-tag">#001 • 3 өгүүлбэр</span>
+                        </div>
+
+                        <div class="card-bottom-bar">
+                            <span class="fc-tap-hint">Дарж эргүүлэх • Хоёр тийш шудрах</span>
+                        </div>
+                    </div>
+
+                    <!-- Картны ар тал -->
+                    <div class="card-face card-back">
+                        <div class="card-top-bar">
+                            <span class="fc-badge back-badge">МОНГОЛ ОРЧУУЛГА</span>
+                            <div class="back-top-actions">
+                                <button class="mini-cycle-btn" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="cycleFlashcardExample(event)" title="Өөр жишээ өгүүлбэр">
+                                    🎲 Өөр өгүүлбэр
+                                </button>
+                                <button class="audio-btn back-audio" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="speakWord(event, 'sentence')" title="Өгүүлбэр сонсох">
+                                    🔊
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card-center-content">
+                            <h3 id="fc-meaning">асууж сураглах</h3>
+                            <div class="example-box">
+                                <p id="fc-example">"I'll ask around to see if anyone has a spare charger."</p>
+                            </div>
+                        </div>
+
+                        <div class="card-bottom-bar">
+                            <span class="fc-tap-hint">← Зүүн: Давтах &nbsp;|&nbsp; Баруун: Мэднэ →</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fc-controls">
+                <button class="fc-btn unknown" onclick="triggerCardAction(false)">
+                    <span>←</span>
+                    <span>Мэдэхгүй</span>
+                </button>
+                <button class="fc-btn known" onclick="triggerCardAction(true)">
+                    <span>Мэднэ</span>
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Тестийн хэсэг -->
+        <div id="quiz-screen" class="card studio-card hidden">
+            <div class="quiz-header">
+                <button class="back-btn" onclick="goHome()">← Цэс</button>
+                <div class="stats">
+                    <span id="quiz-combo-pill" class="combo-pill hidden">🔥 2x</span>
+                    <span id="question-counter">1 / 15</span>
+                    <span id="score-counter">Оноо: 0</span>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div id="progress-fill"></div>
+            </div>
+
+            <div class="question-box">
+                <span id="mode-badge" class="badge">Төрөл</span>
+                <h2 id="question-text">Асуулт энд гарна</h2>
+                <p id="question-hint" class="hint"></p>
+                <p id="typing-pattern" class="typing-pattern hidden"></p>
+            </div>
+
+            <!-- Сонголттой горимын хариултууд -->
+            <div id="options-container" class="options-grid"></div>
+
+            <!-- Өөрөө бичих (Type-In) горимын хэсэг -->
+            <div id="typing-container" class="typing-box hidden">
+                <input 
+                    type="text" 
+                    id="typing-input" 
+                    placeholder="Phrasal verb-ийг бичнэ үү (жишээ: turn off)..." 
+                    autocomplete="off" 
+                    autocapitalize="off" 
+                    spellcheck="false"
+                >
+                <div class="typing-actions">
+                    <button type="button" id="hint-btn" class="hint-btn" onclick="showTypingHint()">💡 Зөвлөмж</button>
+                    <button type="button" id="check-typing-btn" class="submit-typing-btn" onclick="submitTypingAnswer()">Шалгах ✓</button>
+                </div>
+            </div>
+
+            <div id="feedback" class="feedback hidden"></div>
+            <button id="next-btn" class="next-btn hidden" onclick="nextQuestion()">Дараагийн асуулт →</button>
+        </div>
+
+        <!-- Үр дүнгийн хэсэг -->
+        <div id="result-screen" class="card studio-card hidden">
+            <h2 id="result-title">Багц дууслаа!</h2>
+            <div class="score-circle">
+                <span id="final-score">0</span>
+                <small id="final-total">/ 15</small>
+            </div>
+            <div class="xp-earned-badge" id="xp-earned-text">+150 XP авлаа!</div>
+            <p id="result-message"></p>
+            <div class="result-actions">
+                <button id="retry-mistakes-btn" class="warning-btn hidden" onclick="retrySessionMistakes()">Алдсан үгнүүдээ давтах</button>
+                <button class="primary-btn" onclick="startNextBatch()">Дараагийн багц руу орох</button>
+                <button class="secondary-btn" onclick="goHome()">Үндсэн цэс рүү буцах</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 136 Үгийн Толь Бичиг Modal -->
+    <div id="dict-modal" class="modal-overlay hidden" onclick="closeDictionary(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3>📖 Бүх 136 Phrasal Verb</h3>
+                <button class="close-modal-btn" onclick="closeDictionary()">✕</button>
+            </div>
+            <div class="dict-controls">
+                <input type="text" id="dict-search" placeholder="Англи эсвэл монгол үгээр хайх..." oninput="renderDictionary()">
+                <div class="dict-filters">
+                    <button class="dict-tab active" onclick="setDictFilter('all', this)">Бүгд</button>
+                    <button class="dict-tab" onclick="setDictFilter('mastered', this)">Цээжилсэн</button>
+                    <button class="dict-tab" onclick="setDictFilter('learning', this)">Давтах</button>
+                </div>
+            </div>
+            <div id="dict-list" class="dict-list"></div>
+        </div>
+    </div>
+
+    <!-- Байнгын харагдах булангын тэмдэглэгээ -->
+    <div class="corner-credit">Made by Bat-Orgil</div>
+
+    <script>
+        const vocabulary = [
+            { id: 1, base: "ask", prep: "around", full: "ask around", mn: "асууж сураглах", sentences: [
+                "I'll ___ to see if anyone has a spare charger.",
+                "She ___ the neighborhood for her lost cat.",
+                "Let's ___ before we decide which repair shop to use."
+            ]},
+            { id: 2, base: "back", prep: "away", full: "back away", mn: "ухрах, ходох", sentences: [
+                "The crowd started to ___ when the car got too close.",
+                "He slowly ___ from the barking dog.",
+                "Don't ___ from a challenge just because it's tough."
+            ]},
+            { id: 3, base: "break", prep: "down", full: "break down", mn: "эвдрэх", sentences: [
+                "Our car ___ on the highway in the middle of winter.",
+                "The old printer ___ again this morning.",
+                "If the server ___ during the exam, tell the proctor."
+            ]},
+            { id: 4, base: "break", prep: "into", full: "break into", mn: "эвдэж орох", sentences: [
+                "Thieves tried to ___ the shop late at night.",
+                "Nobody managed to ___ the locked room.",
+                "Police investigated after someone ___ the garage."
+            ]},
+            { id: 5, base: "break", prep: "off", full: "break off", mn: "таслах, зогсоох, хугалах", sentences: [
+                "She ___ a piece of chocolate and shared it.",
+                "They decided to ___ the talks after hours of arguing.",
+                "A small branch ___ the tree during the wind."
+            ]},
+            { id: 6, base: "break", prep: "out", full: "break out", mn: "оргох, зугтаах", sentences: [
+                "Three prisoners managed to ___ last night.",
+                "A small fire ___ in the storage room.",
+                "Sweat started to ___ on his forehead."
+            ]},
+            { id: 7, base: "break", prep: "up", full: "break up", mn: "харилцаагаа дуусгах", sentences: [
+                "They decided to ___ after being together for two years.",
+                "The crowd began to ___ once the concert ended.",
+                "School doesn't ___ for summer until June."
+            ]},
+            { id: 8, base: "bring", prep: "back", full: "bring back", mn: "буцаан авчрах, эргэн сануулах", sentences: [
+                "That song always ___ happy memories of high school.",
+                "Please ___ my notebook when you come tomorrow.",
+                "Traveling ___ fresh ideas and energy."
+            ]},
+            { id: 9, base: "bring", prep: "in", full: "bring in", mn: "танилцуулах, нэвтрүүлэх", sentences: [
+                "The company plans to ___ new safety rules next month.",
+                "They hired a specialist to ___ fresh strategies.",
+                "Winter coats were ___ from the back room."
+            ]},
+            { id: 10, base: "bring", prep: "out", full: "bring out", mn: "ил гаргах, хэвлэх", sentences: [
+                "The studio will ___ a new game update this Friday.",
+                "Good lighting really ___ the colors in a photo.",
+                "They ___ a special edition book last autumn."
+            ]},
+            { id: 11, base: "bring", prep: "round", full: "bring round", mn: "ухаан орох", sentences: [
+                "Cold water helped ___ the runner after the race.",
+                "It took a few minutes for her to ___.",
+                "We managed to ___ our friend to the new plan."
+            ]},
+            { id: 12, base: "bring", prep: "up", full: "bring up", mn: "өсгөх, бойжуулах", sentences: [
+                "She was ___ by her grandparents in the countryside.",
+                "Don't ___ that topic during dinner tonight.",
+                "He ___ a great point in the meeting."
+            ]},
+            { id: 13, base: "burn", prep: "down", full: "burn down", mn: "шатах, шатаах", sentences: [
+                "The empty barn ___ completely in the fire.",
+                "Firefighters arrived quickly so the house didn't ___.",
+                "The old warehouse ___ years ago."
+            ]},
+            { id: 14, base: "call", prep: "off", full: "call off", mn: "цуцлах", sentences: [
+                "The match was ___ because of heavy rain.",
+                "They had to ___ the outdoor trip at the last minute.",
+                "Don't ___ the event unless it's really necessary."
+            ]},
+            { id: 15, base: "care", prep: "about", full: "care about", mn: "санаа тавих", sentences: [
+                "True friends genuinely ___ each other.",
+                "He doesn't ___ small details at all.",
+                "We really ___ keeping our local park clean."
+            ]},
+            { id: 16, base: "care", prep: "for", full: "care for", mn: "асрах", sentences: [
+                "Nurses ___ sick patients day and night.",
+                "Who will ___ the plants while we're away?",
+                "I don't really ___ spicy food in the morning."
+            ]},
+            { id: 17, base: "carry", prep: "on", full: "carry on", mn: "үргэлжлүүлэх", sentences: [
+                "Please ___ with your work; I'm just checking in.",
+                "Despite the noise, she ___ reading her book.",
+                "We should ___ practicing every single day."
+            ]},
+            { id: 18, base: "carry", prep: "out", full: "carry out", mn: "гүйцэтгэх, хэрэгжүүлэх", sentences: [
+                "Researchers will ___ an experiment on sleep.",
+                "The team ___ the plan without any problems.",
+                "Instructions must be ___ carefully."
+            ]},
+            { id: 19, base: "catch", prep: "up", full: "catch up", mn: "гүйцэх", sentences: [
+                "Walk faster if you want to ___ with the group.",
+                "I stayed up late to ___ on my physics notes.",
+                "Let's grab coffee and ___ soon."
+            ]},
+            { id: 20, base: "check", prep: "in", full: "check in", mn: "бүртгүүлэх", sentences: [
+                "We need to ___ at the front desk before 3 PM.",
+                "Don't forget to ___ when you arrive home safely.",
+                "Passengers started to ___ two hours before departure."
+            ]},
+            { id: 21, base: "close", prep: "down", full: "close down", mn: "хаах, үйл ажиллагаагаа зогсоох", sentences: [
+                "That small shop ___ after ten years in business.",
+                "The factory was forced to ___ during winter.",
+                "They ___ the old website last year."
+            ]},
+            { id: 22, base: "come", prep: "across", full: "come across", mn: "тааралдах", sentences: [
+                "I ___ an old photo while cleaning my desk.",
+                "Have you ever ___ a word you couldn't pronounce?",
+                "She ___ a helpful tutorial online."
+            ]},
+            { id: 23, base: "come", prep: "back", full: "come back", mn: "буцаж ирэх", sentences: [
+                "What time will you ___ from school today?",
+                "Winter always ___ harsh winds in January.",
+                "He promised to ___ before dark."
+            ]},
+            { id: 24, base: "come", prep: "into", full: "come into", mn: "өвлөн авах", sentences: [
+                "She ___ a small fortune when her uncle retired.",
+                "A bright beam of sunlight ___ the window.",
+                "New evidence ___ the case this week."
+            ]},
+            { id: 25, base: "come", prep: "off", full: "come off", mn: "амжилттай болох", sentences: [
+                "The event ___ really well despite the cold.",
+                "The sticker started to ___ the edge of the laptop.",
+                "Her plan didn't quite ___ as expected."
+            ]},
+            { id: 26, base: "come", prep: "over", full: "come over", mn: "ирэх, зочлох", sentences: [
+                "Feel free to ___ to my place after class.",
+                "A strange feeling ___ him before the speech.",
+                "Why don't you ___ this weekend?"
+            ]},
+            { id: 27, base: "come", prep: "up", full: "come up", mn: "гарч ирэх", sentences: [
+                "A few unexpected problems ___ during testing.",
+                "The sun will ___ around 7:30 AM tomorrow.",
+                "Something urgent ___ so I have to leave early."
+            ]},
+            { id: 28, base: "come up", prep: "with", full: "come up with", mn: "санаа олох", sentences: [
+                "Can you ___ a better name for the project?",
+                "She ___ a clever solution in five minutes.",
+                "We need to ___ a plan before Monday."
+            ]},
+            { id: 29, base: "cut down", prep: "on", full: "cut down on", mn: "багасгах, бууруулах", sentences: [
+                "I'm trying to ___ screen time before bed.",
+                "You should ___ sugary drinks this month.",
+                "They ___ expenses to save money."
+            ]},
+            { id: 30, base: "cut", prep: "in", full: "cut in", mn: "яриа таслах, эгнээ таслан орж ирэх", sentences: [
+                "Sorry to ___, but can I ask a quick question?",
+                "A car suddenly ___ our lane without signaling.",
+                "He kept ___ while we were talking."
+            ]},
+            { id: 31, base: "cut", prep: "off", full: "cut off", mn: "цахилгаан таслах", sentences: [
+                "The storm ___ power in several neighborhoods.",
+                "Our internet got ___ right in the middle of the match.",
+                "Heavy snow ___ the mountain village for days."
+            ]},
+            { id: 32, base: "do", prep: "over", full: "do over", mn: "дахин хийх", sentences: [
+                "The file got corrupted, so I had to ___ it.",
+                "If you aren't happy with the draft, ___ it.",
+                "They decided to ___ the living room in lighter colors."
+            ]},
+            { id: 33, base: "do", prep: "up", full: "do up", mn: "засаж янзлах", sentences: [
+                "They spent all summer ___ their new apartment.",
+                "Make sure you ___ your coat before going outside.",
+                "The old room was ___ nicely."
+            ]},
+            { id: 34, base: "fall", prep: "down", full: "fall down", mn: "унах", sentences: [
+                "Be careful on the ice so you don't ___.",
+                "Several books ___ the top shelf.",
+                "The old fence started to ___."
+            ]},
+            { id: 35, base: "fall", prep: "off", full: "fall off", mn: "унаж салгах, буурах", sentences: [
+                "A button ___ my jacket this morning.",
+                "Sales usually ___ right after the holidays.",
+                "Watch your step so your hat doesn't ___."
+            ]},
+            { id: 36, base: "fall", prep: "out", full: "fall out", mn: "орноос унах, муудалцах", sentences: [
+                "They ___ over a small misunderstanding last week.",
+                "A coin ___ my pocket onto the floor.",
+                "I hope we never ___ like that."
+            ]},
+            { id: 37, base: "fill", prep: "up", full: "fill up", mn: "дүүргэх, маягт бөглөх", sentences: [
+                "Let's ___ the car with gas before the trip.",
+                "Please ___ this registration form in block letters.",
+                "The stadium began to ___ an hour early."
+            ]},
+            { id: 38, base: "find", prep: "out", full: "find out", mn: "олж мэдэх", sentences: [
+                "I want to ___ when the exam results come out.",
+                "We soon ___ the truth about what happened.",
+                "Let me ___ if there are still tickets left."
+            ]},
+            { id: 39, base: "get along", prep: "with", full: "get along with", mn: "сайн харилцаатай байх, нийцэх", sentences: [
+                "She ___ almost all of her classmates.",
+                "Do you ___ your new teammates?",
+                "It's great when roommates ___ easily."
+            ]},
+            { id: 40, base: "get", prep: "away", full: "get away", mn: "зугтах", sentences: [
+                "We hope to ___ to the mountains this weekend.",
+                "The thief managed to ___ before police arrived.",
+                "It's nice to ___ from screens for a while."
+            ]},
+            { id: 41, base: "get", prep: "back", full: "get back", mn: "буцаж ирэх, буцааж авах", sentences: [
+                "I'll ___ to you as soon as I check the schedule.",
+                "When did you ___ from your trip?",
+                "Make sure you ___ your borrowed books."
+            ]},
+            { id: 42, base: "get", prep: "into", full: "get into", mn: "өрөнд орох, оролцох", sentences: [
+                "He really ___ cybersecurity last year.",
+                "Don't ___ unnecessary debt.",
+                "How did you ___ coding?"
+            ]},
+            { id: 43, base: "get", prep: "off", full: "get off", mn: "буух /машинаас/", sentences: [
+                "We need to ___ the bus at the next stop.",
+                "What time do you ___ work today?",
+                "He ___ the bike and walked the rest of the way."
+            ]},
+            { id: 44, base: "get", prep: "on", full: "get on", mn: "суух /машинд/", sentences: [
+                "Hurry up and ___ the train before the doors close!",
+                "How are you ___ with your physics revision?",
+                "She ___ the bus with a big backpack."
+            ]},
+            { id: 45, base: "get", prep: "out", full: "get out", mn: "гарах", sentences: [
+                "Let's ___ for some fresh air after studying.",
+                "He ___ of the car quickly when it started raining.",
+                "Word ___ about the surprise party."
+            ]},
+            { id: 46, base: "get", prep: "over", full: "get over", mn: "эдгэрэх, даван туулах", sentences: [
+                "It took her a week to ___ the cold.",
+                "You'll ___ that setback with practice.",
+                "He still hasn't ___ losing the final match."
+            ]},
+            { id: 47, base: "get rid", prep: "of", full: "get rid of", mn: "залхах, зайлуулах", sentences: [
+                "We should ___ old papers we no longer need.",
+                "How do you ___ annoying pop-up ads?",
+                "It's time to ___ those broken cables."
+            ]},
+            { id: 48, base: "get", prep: "round", full: "get round", mn: "тархах, бусдын санааг өөрчлөх", sentences: [
+                "News of the tournament quickly ___ the school.",
+                "We finally ___ to cleaning the garage.",
+                "Give me a day and I might ___ to your idea."
+            ]},
+            { id: 49, base: "get", prep: "together", full: "get together", mn: "уулзах, цуглах", sentences: [
+                "Let's ___ this Saturday to review for the test.",
+                "Our whole team ___ after the project finished.",
+                "We usually ___ on holidays."
+            ]},
+            { id: 50, base: "get", prep: "up", full: "get up", mn: "босох", sentences: [
+                "I usually ___ at 6:30 AM on school days.",
+                "He was too tired to ___ early this morning.",
+                "Stand up and ___ from your chair for a stretch."
+            ]},
+            { id: 51, base: "give", prep: "off", full: "give off", mn: "ялгаруулах /үнэр, утаа/", sentences: [
+                "The old heater ___ a strange smell at first.",
+                "That lamp ___ warm light in the evening.",
+                "Wet wood ___ a lot of smoke."
+            ]},
+            { id: 52, base: "give", prep: "out", full: "give out", mn: "тараах", sentences: [
+                "Volunteers were ___ flyers near the entrance.",
+                "The teacher ___ the practice sheets at the start.",
+                "His energy finally ___ after the long hike."
+            ]},
+            { id: 53, base: "give", prep: "up", full: "give up", mn: "бууж өгөх", sentences: [
+                "Never ___ when a problem seems hard at first.",
+                "He ___ playing video games on weekdays.",
+                "Don't ___ on your goals!"
+            ]},
+            { id: 54, base: "go", prep: "across", full: "go across", mn: "гатлах", sentences: [
+                "We watched boats ___ the wide river.",
+                "Be careful when you ___ the busy street.",
+                "A new bridge was built to ___ the valley."
+            ]},
+            { id: 55, base: "go along", prep: "with", full: "go along with", mn: "зөвшөөрөх, санал нийлэх", sentences: [
+                "I ___ your suggestion for the presentation.",
+                "He didn't completely ___ the final decision.",
+                "Most of the class ___ the plan."
+            ]},
+            { id: 56, base: "go", prep: "away", full: "go away", mn: "явах", sentences: [
+                "They are planning to ___ for a few days.",
+                "Please ___ and let me focus on this.",
+                "The headache finally ___ after I slept."
+            ]},
+            { id: 57, base: "go", prep: "down", full: "go down", mn: "доошлох, үнэ буурах", sentences: [
+                "Ticket prices usually ___ if you book early.",
+                "The sun started to ___ behind the hills.",
+                "Temperature will ___ tonight."
+            ]},
+            { id: 58, base: "go", prep: "off", full: "go off", mn: "муудах, дэлбэрэх", sentences: [
+                "My alarm didn't ___ this morning!",
+                "Milk will ___ quickly if left out of the fridge.",
+                "The fireworks ___ right at midnight."
+            ]},
+            { id: 59, base: "go", prep: "on", full: "go on", mn: "үргэлжлэх", sentences: [
+                "The meeting ___ for almost two hours.",
+                "What is ___ in here?",
+                "How long will this cold weather ___?"
+            ]},
+            { id: 60, base: "go", prep: "round", full: "go round", mn: "хүрэлцэх", sentences: [
+                "Make sure there's enough pizza to ___ for everyone.",
+                "A rumor started to ___ the hallway.",
+                "Do we have enough chairs to ___?"
+            ]},
+            { id: 61, base: "go", prep: "up", full: "go up", mn: "өсөх", sentences: [
+                "Fuel prices ___ again last week.",
+                "Let's ___ to the rooftop for a better view.",
+                "Scores ___ after we started smart review."
+            ]},
+            { id: 62, base: "go", prep: "with", full: "go with", mn: "зохих, нийцэх", sentences: [
+                "Does this jacket ___ these shoes?",
+                "I think I'll ___ the first option.",
+                "Dark blue ___ almost everything."
+            ]},
+            { id: 63, base: "grow", prep: "up", full: "grow up", mn: "өсөж том болох", sentences: [
+                "What did you want to be when you ___?",
+                "She ___ in a small town.",
+                "Kids ___ faster than you expect."
+            ]},
+            { id: 64, base: "keep", prep: "down", full: "keep down", mn: "тогтоон барих", sentences: [
+                "Try to ___ the noise level in the library.",
+                "We need to ___ costs low this month.",
+                "He worked hard to ___ his stress."
+            ]},
+            { id: 65, base: "keep", prep: "off", full: "keep off", mn: "хол байлгах", sentences: [
+                "Please ___ the wet grass.",
+                "Wear a jacket to ___ the cold wind.",
+                "Signs told visitors to ___ the tracks."
+            ]},
+            { id: 66, base: "keep", prep: "on", full: "keep on", mn: "үргэлжлүүлэх", sentences: [
+                "If you ___ practicing, you'll get faster.",
+                "He ___ asking questions until it made sense.",
+                "Don't stop now — ___ going!"
+            ]},
+            { id: 67, base: "keep", prep: "out", full: "keep out", mn: "орохыг хориглох", sentences: [
+                "Close the window to ___ the mosquitoes.",
+                "There was a '___' sign on the restricted door.",
+                "A heavy coat helps ___ the freezing air."
+            ]},
+            { id: 68, base: "keep", prep: "up", full: "keep up", mn: "хоцрохгүй байх", sentences: [
+                "You're walking so fast I can barely ___!",
+                "It's tough to ___ when you miss a whole week.",
+                "___ the good work!"
+            ]},
+            { id: 69, base: "keep up", prep: "with", full: "keep up with", mn: "хөл нийлүүлэн алхах", sentences: [
+                "Tech changes so fast it's hard to ___.",
+                "She easily ___ the rest of the runners.",
+                "How do you ___ all your assignments?"
+            ]},
+            { id: 70, base: "let", prep: "down", full: "let down", mn: "урам хугалах", sentences: [
+                "I'm counting on you — don't ___ me ___!",
+                "The ending of the movie ___ a bit.",
+                "A true friend won't ___ you ___."
+            ]},
+            { id: 71, base: "let", prep: "up", full: "let up", mn: "намдах", sentences: [
+                "The rain hasn't ___ all afternoon.",
+                "Once the storm ___, we'll head back.",
+                "Pressure didn't ___ until the final week."
+            ]},
+            { id: 72, base: "log", prep: "in/on", full: "log in/on", mn: "нэвтрэх, системд холбогдох", sentences: [
+                "Please ___ with your student account first.",
+                "I couldn't ___ because I forgot my password.",
+                "Remember to ___ before starting the quiz."
+            ]},
+            { id: 73, base: "log", prep: "out/off", full: "log out/off", mn: "системээс гарах", sentences: [
+                "Always ___ when using a shared computer.",
+                "The system automatically ___ after ten minutes.",
+                "Don't forget to ___ before closing the browser."
+            ]},
+            { id: 74, base: "look", prep: "after", full: "look after", mn: "асрах", sentences: [
+                "Could you ___ my dog while I'm out?",
+                "Make sure you ___ your health during exams.",
+                "Older siblings often ___ younger ones."
+            ]},
+            { id: 75, base: "look", prep: "ahead", full: "look ahead", mn: "ирээдүйгээ бодох", sentences: [
+                "It's smart to ___ and plan your next steps.",
+                "___ to the weekend — we finally get some rest.",
+                "Instead of regretting it, let's ___."
+            ]},
+            { id: 76, base: "look", prep: "back", full: "look back", mn: "өнгөрснөө дурсах", sentences: [
+                "Sometimes I ___ at how much we've learned.",
+                "Don't ___ with regret; focus on today.",
+                "When I ___ on that year, it feels surreal."
+            ]},
+            { id: 77, base: "look", prep: "for", full: "look for", mn: "хайх", sentences: [
+                "I'm ___ my keys — have you seen them?",
+                "What are you ___ in a new laptop?",
+                "We spent twenty minutes ___ a parking spot."
+            ]},
+            { id: 78, base: "look forward", prep: "to", full: "look forward to", mn: "тэсэн ядан хүлээх", sentences: [
+                "I really ___ the winter break.",
+                "She is ___ meeting the new team.",
+                "We're ___ seeing you all soon!"
+            ]},
+            { id: 79, base: "look", prep: "in", full: "look in", mn: "хальт орж харах", sentences: [
+                "I'll ___ on you later to see how it's going.",
+                "He ___ the room just to say hello.",
+                "Can you ___ on my little brother tonight?"
+            ]},
+            { id: 80, base: "look", prep: "into", full: "look into", mn: "шалгах, мөрдөх", sentences: [
+                "The team is ___ why the app crashed.",
+                "I'll ___ that issue and get back to you.",
+                "Police promised to ___ the report."
+            ]},
+            { id: 81, base: "look", prep: "like", full: "look like", mn: "төстэй харагдах", sentences: [
+                "It ___ rain outside — grab an umbrella.",
+                "You ___ your dad when you smile.",
+                "What does the new UI ___?"
+            ]},
+            { id: 82, base: "look", prep: "out", full: "look out", mn: "болгоомжлох", sentences: [
+                "___! There's a step right in front of you.",
+                "___ for icy patches on the road.",
+                "We always ___ for each other."
+            ]},
+            { id: 83, base: "look", prep: "through", full: "look through", mn: "гүйлгэж харах, нэвт харах", sentences: [
+                "I quickly ___ the notes before class started.",
+                "Could you ___ my essay for typos?",
+                "She ___ the window into the yard."
+            ]},
+            { id: 84, base: "look", prep: "up", full: "look up", mn: "толь бичгээс харах", sentences: [
+                "If you don't know a word, ___ it ___.",
+                "I had to ___ the exact formula online.",
+                "Things are finally starting to ___."
+            ]},
+            { id: 85, base: "make", prep: "out", full: "make out", mn: "ойлгох", sentences: [
+                "I couldn't ___ what he was saying through the static.",
+                "Can you ___ the handwriting on this note?",
+                "It was too foggy to ___ the road sign."
+            ]},
+            { id: 86, base: "make", prep: "up", full: "make up", mn: "эвлэрэх", sentences: [
+                "After a short argument, they decided to ___.",
+                "Don't ___ excuses — just tell the truth.",
+                "We can ___ the lost time tomorrow."
+            ]},
+            { id: 87, base: "pass", prep: "away", full: "pass away", mn: "нас барах", sentences: [
+                "Her grandfather ___ peacefully last winter.",
+                "We were sad to hear that he ___.",
+                "Many old traditions have ___ over time."
+            ]},
+            { id: 88, base: "pass", prep: "down", full: "pass down", mn: "өвлүүлэх", sentences: [
+                "That watch was ___ from my grandfather.",
+                "Stories are often ___ from generation to generation.",
+                "They ___ family recipes to their kids."
+            ]},
+            { id: 89, base: "pass", prep: "by", full: "pass by", mn: "хажуугаар нь өнгөрөх", sentences: [
+                "I saw your friend when I ___ the cafe.",
+                "Time seems to ___ so fast during exams.",
+                "A train ___ every ten minutes."
+            ]},
+            { id: 90, base: "pass", prep: "over", full: "pass over", mn: "гүүр давах", sentences: [
+                "The road ___ a narrow stream.",
+                "He felt ___ for the promotion this time.",
+                "We ___ the old bridge on our walk."
+            ]},
+            { id: 91, base: "pass", prep: "out", full: "pass out", mn: "ухаан алдах", sentences: [
+                "It was so hot in the room that someone nearly ___.",
+                "Please ___ these handouts to everyone.",
+                "He was exhausted and almost ___ on the couch."
+            ]},
+            { id: 92, base: "pass", prep: "through", full: "pass through", mn: "дайран өнгөрөх", sentences: [
+                "We only ___ the city on our way north.",
+                "Light ___ the clear glass easily.",
+                "Everyone ___ tough phases sometimes."
+            ]},
+            { id: 93, base: "pick", prep: "up", full: "pick up", mn: "түүх, тосож авах", sentences: [
+                "Can you ___ me ___ at the station at six?",
+                "Don't forget to ___ your trash after lunch.",
+                "She ___ Japanese phrases pretty fast."
+            ]},
+            { id: 94, base: "push", prep: "over", full: "push over", mn: "түлхэж унагах", sentences: [
+                "The strong wind almost ___ the trash cans.",
+                "Don't ___ the stacked boxes.",
+                "A toddler can easily ___ a lightweight stool."
+            ]},
+            { id: 95, base: "put", prep: "across", full: "put across", mn: "хэлж ойлгуулах", sentences: [
+                "She explained her idea clearly and ___ it ___.",
+                "Visual charts help ___ complex data.",
+                "He struggled to ___ his point at first."
+            ]},
+            { id: 96, base: "put", prep: "back", full: "put back", mn: "буцааж тавих", sentences: [
+                "Please ___ the tools where you found them.",
+                "We had to ___ the meeting by an hour.",
+                "___ the book on the shelf when you're done."
+            ]},
+            { id: 97, base: "put", prep: "down", full: "put down", mn: "хог хаях, бичих", sentences: [
+                "___ your phone and focus for twenty minutes.",
+                "I ___ all the key formulas in my notebook.",
+                "Don't ___ your own skills like that."
+            ]},
+            { id: 98, base: "put", prep: "off", full: "put off", mn: "хойшлуулах", sentences: [
+                "Don't ___ studying until the night before.",
+                "The trip was ___ due to bad weather.",
+                "Loud noise can ___ people who are trying to read."
+            ]},
+            { id: 99, base: "put", prep: "on", full: "put on", mn: "өмсөх, жин нэмэх", sentences: [
+                "It's freezing outside — ___ a warm coat!",
+                "He ___ a little weight over the winter.",
+                "Let's ___ some music while we work."
+            ]},
+            { id: 100, base: "put", prep: "out", full: "put out", mn: "гал унтраах", sentences: [
+                "Firefighters arrived quickly and ___ the fire.",
+                "Please ___ the lights before leaving.",
+                "They ___ a notice about the schedule change."
+            ]},
+            { id: 101, base: "put sb", prep: "through", full: "put sb through", mn: "утсаар холбож өгөх", sentences: [
+                "Could you ___ to the support desk, please?",
+                "The operator ___ my call right away.",
+                "Training really ___ the whole team ___ its paces."
+            ]},
+            { id: 102, base: "put", prep: "up", full: "put up", mn: "майхан барих, босгох", sentences: [
+                "We ___ our tent before sunset by the lake.",
+                "They ___ new posters on the noticeboard.",
+                "Can you ___ with the noise for ten more minutes?"
+            ]},
+            { id: 103, base: "roll", prep: "up", full: "roll up", mn: "хуйлах, ханцуй шамлах", sentences: [
+                "___ your sleeves and let's get started.",
+                "He ___ the map and tied it up.",
+                "A car ___ to the curb a minute ago."
+            ]},
+            { id: 104, base: "run", prep: "after", full: "run after", mn: "араас нь хөөх", sentences: [
+                "The kid started to ___ the rolling ball.",
+                "Don't ___ every trend; stick to what works.",
+                "He had to ___ the bus when he woke up late."
+            ]},
+            { id: 105, base: "run", prep: "into", full: "run into", mn: "санамсаргүй тааралдах", sentences: [
+                "I ___ an old classmate at the grocery store.",
+                "We ___ a few bugs while testing the code.",
+                "Guess who I ___ yesterday!"
+            ]},
+            { id: 106, base: "run out", prep: "of", full: "run out of", mn: "дуусах", sentences: [
+                "We ___ time before answering the last question.",
+                "The printer ___ ink right before the deadline.",
+                "Don't ___ patience when debugging."
+            ]},
+            { id: 107, base: "set", prep: "off", full: "set off", mn: "замд гарах", sentences: [
+                "We ___ early in the morning to beat traffic.",
+                "Smoke ___ the alarm in the kitchen.",
+                "They ___ on a long road trip."
+            ]},
+            { id: 108, base: "set", prep: "up", full: "set up", mn: "байгуулах, тохируулах", sentences: [
+                "It took twenty minutes to ___ the new server.",
+                "They ___ a study group for the exam.",
+                "Can you help me ___ my audio settings?"
+            ]},
+            { id: 109, base: "settle", prep: "down", full: "settle down", mn: "суурьших", sentences: [
+                "Once everyone ___, we'll start the lesson.",
+                "He eventually ___ in a quiet coastal town.",
+                "Take a deep breath and ___."
+            ]},
+            { id: 110, base: "shut", prep: "down", full: "shut down", mn: "унтраах", sentences: [
+                "Remember to ___ your PC when you finish.",
+                "The system had to ___ for maintenance.",
+                "That old cafe ___ last month."
+            ]},
+            { id: 111, base: "slow", prep: "down", full: "slow down", mn: "удаашрах", sentences: [
+                "___! There's a sharp turn ahead.",
+                "Traffic started to ___ near the bridge.",
+                "Sometimes you need to ___ and rest."
+            ]},
+            { id: 112, base: "stand", prep: "by", full: "stand by", mn: "хэн нэгний талд байх", sentences: [
+                "Good friends ___ each other in tough times.",
+                "Please ___ while we check your details.",
+                "I still ___ what I said earlier."
+            ]},
+            { id: 113, base: "stand", prep: "for", full: "stand for", mn: "төлөөлөх", sentences: [
+                "What does 'HTTP' ___?",
+                "Those colors ___ courage and honesty.",
+                "I won't ___ unfair treatment in our team."
+            ]},
+            { id: 114, base: "stick", prep: "out", full: "stick out", mn: "онцгойрч харагдах", sentences: [
+                "His bright yellow jacket really ___ in the crowd.",
+                "One question ___ as the hardest on the test.",
+                "Don't ___ your hand out of a moving car."
+            ]},
+            { id: 115, base: "switch", prep: "off", full: "switch off", mn: "унтраах", sentences: [
+                "Please ___ the TV if nobody is watching.",
+                "I need to ___ my phone and sleep.",
+                "Don't forget to ___ the monitor."
+            ]},
+            { id: 116, base: "take", prep: "after", full: "take after", mn: "дуурайх, адилхан байх", sentences: [
+                "She really ___ her mother in personality.",
+                "He ___ his father when it comes to humor.",
+                "Which parent do you ___?"
+            ]},
+            { id: 117, base: "take", prep: "away", full: "take away", mn: "холдуулах", sentences: [
+                "Nothing can ___ the experience you gained.",
+                "Please ___ the empty plates from the table.",
+                "One key takeaway we can ___ from this is consistency."
+            ]},
+            { id: 118, base: "take sth", prep: "back", full: "take sth back", mn: "буцааж авах", sentences: [
+                "I ___ what I said — you were right.",
+                "You can ___ the item if it doesn't fit.",
+                "I'd never ___ the memories we made."
+            ]},
+            { id: 119, base: "take delight", prep: "in", full: "take delight in", mn: "дуртай байх", sentences: [
+                "She always ___ solving tricky logic puzzles.",
+                "Kids ___ playing in fresh snow.",
+                "He seems to ___ proving small details."
+            ]},
+            { id: 120, base: "take", prep: "down", full: "take down", mn: "тэмдэглэж авах", sentences: [
+                "Make sure you ___ the teacher's notes.",
+                "They ___ the old banner after the event.",
+                "I ___ the address so I wouldn't forget."
+            ]},
+            { id: 121, base: "take", prep: "off", full: "take off", mn: "хөөрөх", sentences: [
+                "The plane is scheduled to ___ at 9:15 AM.",
+                "___ your shoes before coming inside.",
+                "Their new project really ___ after launch."
+            ]},
+            { id: 122, base: "take", prep: "on", full: "take on", mn: "ажилд орох", sentences: [
+                "Don't ___ too many tasks at once.",
+                "The company decided to ___ two new interns.",
+                "She's ready to ___ a bigger challenge."
+            ]},
+            { id: 123, base: "take", prep: "out", full: "take out", mn: "хогоо гаргах, гаргаж авах", sentences: [
+                "Could you ___ the trash before dinner?",
+                "I need to ___ some cash from the ATM.",
+                "He ___ his notebook and started sketching."
+            ]},
+            { id: 124, base: "take", prep: "over", full: "take over", mn: "эрх мэдлийг гартаа авах", sentences: [
+                "Who will ___ the project next month?",
+                "A new manager ___ the department recently.",
+                "Can you ___ driving for the next hour?"
+            ]},
+            { id: 125, base: "take", prep: "up", full: "take up", mn: "эхлэх", sentences: [
+                "I'm thinking of ___ guitar or Japanese.",
+                "This big desk ___ too much space.",
+                "She ___ running to stay active."
+            ]},
+            { id: 126, base: "throw", prep: "away", full: "throw away", mn: "хаяx", sentences: [
+                "Don't ___ that receipt yet — you might need it.",
+                "We ___ old boxes during cleaning.",
+                "Never ___ good opportunities without trying."
+            ]},
+            { id: 127, base: "try", prep: "out", full: "try out", mn: "туршиж үзэх", sentences: [
+                "Let's ___ the new theme and see how it looks.",
+                "She decided to ___ for the school team.",
+                "You should ___ this shortcut."
+            ]},
+            { id: 128, base: "turn", prep: "away", full: "turn away", mn: "нүүр бууруулах", sentences: [
+                "The hall was full, so some guests had to ___.",
+                "Don't ___ people who genuinely ask for help.",
+                "He ___ from the bright screen."
+            ]},
+            { id: 129, base: "turn", prep: "back", full: "turn back", mn: "эргэж буцах", sentences: [
+                "Because of the storm, we had to ___.",
+                "Once you start, there's no ___.",
+                "They ___ halfway up the trail."
+            ]},
+            { id: 130, base: "turn", prep: "down", full: "turn down", mn: "татгалзах, дууг багасгах", sentences: [
+                "Can you ___ the music a little? It's loud.",
+                "He had to ___ the offer due to schedule conflicts.",
+                "Don't ___ a chance to learn something new."
+            ]},
+            { id: 131, base: "turn", prep: "in", full: "turn in", mn: "эргүүлж өгөх, унтах", sentences: [
+                "Please ___ your assignment before Friday.",
+                "I'm exhausted — think I'll ___ early tonight.",
+                "Someone ___ the lost wallet at the desk."
+            ]},
+            { id: 132, base: "turn", prep: "off", full: "turn off", mn: "унтраах", sentences: [
+                "Please ___ the tap when you're done.",
+                "Don't forget to ___ notifications while studying.",
+                "He ___ the lamp and went to sleep."
+            ]},
+            { id: 133, base: "turn", prep: "on", full: "turn on", mn: "асаах", sentences: [
+                "It's getting dark — ___ the light, please.",
+                "Can you ___ the heater? It's chilly.",
+                "She ___ her laptop and opened the editor."
+            ]},
+            { id: 134, base: "turn", prep: "out", full: "turn out", mn: "болож өнгөрөх", sentences: [
+                "The event ___ way better than we expected.",
+                "It ___ the answer was much simpler.",
+                "How did the practice test ___?"
+            ]},
+            { id: 135, base: "turn", prep: "up", full: "turn up", mn: "гарч ирэх", sentences: [
+                "He always ___ five minutes early.",
+                "Can you ___ the volume a bit?",
+                "My missing notebook finally ___ under the bed."
+            ]},
+            { id: 136, base: "walk", prep: "along", full: "walk along", mn: "дагуу алхах", sentences: [
+                "We like to ___ the river path in the evening.",
+                "Let's ___ the main street and grab a drink.",
+                "They ___ the quiet park talking."
+            ]}
+        ];
+
+        // --- WEB AUDIO SYNTHESIZER ---
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'flip') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(580, now + 0.08);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } 
+                else if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.07);
+                    osc.frequency.setValueAtTime(783.99, now + 0.14);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } 
+                else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.linearRampToValueAtTime(135, now + 0.22);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                }
+                else if (type === 'win') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        g.gain.setValueAtTime(0.1, now + idx * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+                        o.start(now + idx * 0.09);
+                        o.stop(now + idx * 0.09 + 0.35);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // --- CONFETTI EFFECT ---
+        function fireConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#ff6b42', '#ffd000', '#10b981', '#6366f1', '#ec4899'];
+            const pieces = Array.from({ length: 85 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                size: Math.random() * 7 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedY: Math.random() * 3.5 + 2,
+                speedX: (Math.random() - 0.5) * 2.5,
+                rot: Math.random() * 360
+            }));
+
+            let frame = 0;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.rot += 4;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    ctx.restore();
+                });
+                frame++;
+                if (frame < 130) requestAnimationFrame(animate);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            animate();
+        }
+
+        // --- DATA & GAMIFICATION (Phrasal Verbs Studio тусдаа хадгалалт) ---
+        let progressData = JSON.parse(localStorage.getItem('phrasalStudioData')) || {};
+        let totalXP = parseInt(localStorage.getItem('phrasalStudioXP')) || 0;
+        
+        let currentMode = '';
+        let sessionQueue = [];
+        let sessionMistakes = [];
+        let currentIndex = 0;
+        let score = 0;
+        let combo = 0;
+        let sessionXP = 0;
+        let answered = false;
+        let hintUsed = false;
+        let isAnimatingCard = false;
+        let currentFcSentenceIdx = 0;
+        let lastSentenceByWord = {};
+
+        const allPreps = [...new Set(vocabulary.map(v => v.prep))];
+
+        function pickRandomSentence(item) {
+            const list = item.sentences;
+            if (!list || list.length === 0) return "";
+            if (list.length === 1) return list[0];
+
+            let candidates = list
+                .map((text, idx) => ({ text, idx }))
+                .filter(entry => entry.idx !== lastSentenceByWord[item.id]);
+
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            lastSentenceByWord[item.id] = chosen.idx;
+            return chosen.text;
+        }
+
+        function normalizeText(str) {
+            return str.toLowerCase().trim().replace(/\s+/g, ' ');
+        }
+
+        function buildPatternHint(phrase) {
+            return phrase
+                .split(' ')
+                .map(word => {
+                    if (word.length <= 1) return word;
+                    return word[0] + ' ' + '_ '.repeat(word.length - 1).trim();
+                })
+                .join('   ');
+        }
+
+        function getRankName(xp) {
+            if (xp >= 3000) return "👑 Phrasal God";
+            if (xp >= 1500) return "💎 Grandmaster";
+            if (xp >= 700) return "🔥 Scholar";
+            if (xp >= 250) return "⚡ Explorer";
+            return "🏅 Rookie";
+        }
+
+        function saveProgress() {
+            localStorage.setItem('phrasalStudioData', JSON.stringify(progressData));
+            localStorage.setItem('phrasalStudioXP', totalXP);
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            let mastered = 0, learning = 0, unseen = 0;
+            vocabulary.forEach(item => {
+                const status = progressData[item.id] || 0;
+                if (status === 2) mastered++;
+                else if (status === 1) learning++;
+                else unseen++;
+            });
+            document.getElementById('stat-mastered').textContent = mastered;
+            document.getElementById('stat-learning').textContent = learning;
+            document.getElementById('stat-unseen').textContent = unseen;
+            document.getElementById('rank-badge').textContent = `${getRankName(totalXP)} • ${totalXP} XP`;
+        }
+
+        function updateComboUI() {
+            const fcPill = document.getElementById('fc-combo-pill');
+            const quizPill = document.getElementById('quiz-combo-pill');
+            if (combo >= 2) {
+                fcPill.textContent = `🔥 ${combo}x`;
+                quizPill.textContent = `🔥 ${combo}x`;
+                fcPill.classList.remove('hidden');
+                quizPill.classList.remove('hidden');
+            } else {
+                fcPill.classList.add('hidden');
+                quizPill.classList.add('hidden');
+            }
+        }
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function getSessionWords() {
+            const poolType = document.getElementById('pool-select').value;
+            let learningWords = vocabulary.filter(v => progressData[v.id] === 1);
+            let unseenWords = vocabulary.filter(v => !progressData[v.id] || progressData[v.id] === 0);
+            let masteredWords = vocabulary.filter(v => progressData[v.id] === 2);
+
+            if (poolType === 'mistakes') {
+                if (learningWords.length === 0) {
+                    alert("Танд одоогоор алдсан үг алга байна!");
+                    return null;
+                }
+                return shuffle([...learningWords]);
+            } 
+            else if (poolType === 'all') {
+                return shuffle([...vocabulary]);
+            } 
+            else {
+                let batch = [...shuffle(learningWords), ...shuffle(unseenWords)];
+                if (batch.length === 0) {
+                    batch = shuffle([...masteredWords]);
+                }
+                return batch.slice(0, 15);
+            }
+        }
+
+        function startSession(mode) {
+            const words = getSessionWords();
+            if (!words) return;
+
+            currentMode = mode;
+            sessionQueue = words;
+            sessionMistakes = [];
+            currentIndex = 0;
+            score = 0;
+            combo = 0;
+            sessionXP = 0;
+            updateComboUI();
+
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+
+            if (mode === 'flashcard') {
+                document.getElementById('flashcard-screen').classList.remove('hidden');
+                loadFlashcard();
+            } else {
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                const badge = document.getElementById('mode-badge');
+                if (mode === 'prep') badge.textContent = "1. Particle олох";
+                if (mode === 'trans') badge.textContent = "2. Орчуулга олох";
+                if (mode === 'sentence') badge.textContent = "3. Өгүүлбэрт оруулах";
+                if (mode === 'typing') badge.textContent = "4. Өөрөө бичих (Spelling)";
+                loadQuestion();
+            }
+        }
+
+        // --- TINDER SWIPE & 3D FLASHCARD LOGIC ---
+        const cardEl = document.getElementById('flashcard-3d');
+        const stampKnow = document.getElementById('stamp-know');
+        const stampDontKnow = document.getElementById('stamp-dont-know');
+        const sceneEl = document.getElementById('card-scene');
+
+        function resetStamps() {
+            stampKnow.style.opacity = 0;
+            stampDontKnow.style.opacity = 0;
+        }
+
+        function updateFlashcardSentenceDisplay(item) {
+            const sentTemplate = item.sentences[currentFcSentenceIdx];
+            document.getElementById('fc-example').textContent = `"${sentTemplate.replace('___', item.full)}"`;
+        }
+
+        function loadFlashcard() {
+            resetStamps();
+            cardEl.style.transition = 'none';
+            cardEl.style.transform = '';
+            cardEl.style.opacity = '1';
+            cardEl.classList.remove('is-flipped');
+            
+            const item = sessionQueue[currentIndex];
+            currentFcSentenceIdx = Math.floor(Math.random() * item.sentences.length);
+            lastSentenceByWord[item.id] = currentFcSentenceIdx;
+
+            document.getElementById('fc-counter').textContent = `${currentIndex + 1} / ${sessionQueue.length}`;
+            document.getElementById('fc-progress-fill').style.width = `${((currentIndex) / sessionQueue.length) * 100}%`;
+            
+            document.getElementById('fc-word').textContent = item.full;
+            document.getElementById('fc-index-tag').textContent = `#${String(item.id).padStart(3, '0')} • ${item.sentences.length} өгүүлбэр`;
+            document.getElementById('fc-meaning').textContent = item.mn;
+            updateFlashcardSentenceDisplay(item);
+
+            setTimeout(() => {
+                cardEl.style.transition = 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease';
+                isAnimatingCard = false;
+            }, 30);
+        }
+
+        function cycleFlashcardExample(event) {
+            if (event) event.stopPropagation();
+            playTone('flip');
+            const item = sessionQueue[currentIndex];
+            currentFcSentenceIdx = (currentFcSentenceIdx + 1) % item.sentences.length;
+            lastSentenceByWord[item.id] = currentFcSentenceIdx;
+            updateFlashcardSentenceDisplay(item);
+        }
+
+        function flipCard() {
+            if (isAnimatingCard) return;
+            playTone('flip');
+            cardEl.style.transform = '';
+            cardEl.classList.toggle('is-flipped');
+        }
+
+        function speakWord(event, type) {
+            if (event) event.stopPropagation();
+            if (!('speechSynthesis' in window)) return;
+            
+            window.speechSynthesis.cancel();
+            const item = sessionQueue[currentIndex];
+            const activeSentence = item.sentences[currentFcSentenceIdx] || item.sentences[0];
+            const cleanPhrase = item.full.replace(/\bsb\b/gi, 'somebody').replace(/\bsth\b/gi, 'something').replace('/', ' or ');
+            const textToSpeak = type === 'word' 
+                ? cleanPhrase
+                : activeSentence.replace('___', cleanPhrase.split('/')[0]);
+
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.92;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function triggerCardAction(known) {
+            if (isAnimatingCard) return;
+            isAnimatingCard = true;
+
+            playTone(known ? 'correct' : 'wrong');
+
+            if (known) stampKnow.style.opacity = 1;
+            else stampDontKnow.style.opacity = 1;
+
+            const isFlipped = cardEl.classList.contains('is-flipped');
+            const baseRot = isFlipped ? 180 : 0;
+
+            cardEl.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease';
+            cardEl.style.transform = known 
+                ? `translateX(140%) rotateY(${baseRot}deg) rotateZ(18deg)`
+                : `translateX(-140%) rotateY(${baseRot}deg) rotateZ(-18deg)`;
+            cardEl.style.opacity = '0';
+
+            setTimeout(() => {
+                rateFlashcard(known);
+            }, 310);
+        }
+
+        function rateFlashcard(known) {
+            const item = sessionQueue[currentIndex];
+            if (known) {
+                progressData[item.id] = 2;
+                score++;
+                combo++;
+                const gained = 10 + Math.min(combo * 2, 20);
+                totalXP += gained;
+                sessionXP += gained;
+            } else {
+                progressData[item.id] = 1;
+                sessionMistakes.push(item);
+                combo = 0;
+            }
+            updateComboUI();
+            saveProgress();
+
+            currentIndex++;
+            if (currentIndex < sessionQueue.length) {
+                loadFlashcard();
+            } else {
+                showResult();
+            }
+        }
+
+        // Tinder Pointer Events
+        let startX = 0, currentX = 0, isDragging = false;
+
+        sceneEl.addEventListener('pointerdown', (e) => {
+            if (isAnimatingCard || e.target.closest('.audio-btn') || e.target.closest('.mini-cycle-btn')) return;
+            startX = e.clientX;
+            currentX = 0;
+            isDragging = true;
+            cardEl.style.transition = 'none';
+            sceneEl.setPointerCapture(e.pointerId);
+        });
+
+        sceneEl.addEventListener('pointermove', (e) => {
+            if (!isDragging || isAnimatingCard) return;
+            currentX = e.clientX - startX;
+            const isFlipped = cardEl.classList.contains('is-flipped');
+            const baseRot = isFlipped ? 180 : 0;
+            const tilt = currentX * 0.06;
+
+            cardEl.style.transform = `translateX(${currentX}px) rotateY(${baseRot}deg) rotateZ(${tilt}deg)`;
+
+            if (currentX > 20) {
+                stampKnow.style.opacity = Math.min((currentX - 20) / 80, 1);
+                stampDontKnow.style.opacity = 0;
+            } else if (currentX < -20) {
+                stampDontKnow.style.opacity = Math.min((Math.abs(currentX) - 20) / 80, 1);
+                stampKnow.style.opacity = 0;
+            } else {
+                resetStamps();
+            }
+        });
+
+        sceneEl.addEventListener('pointerup', (e) => {
+            if (!isDragging || isAnimatingCard) return;
+            isDragging = false;
+            sceneEl.releasePointerCapture(e.pointerId);
+
+            if (Math.abs(currentX) < 10) {
+                resetStamps();
+                cardEl.style.transition = 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                flipCard();
+            } else if (currentX > 95) {
+                triggerCardAction(true);
+            } else if (currentX < -95) {
+                triggerCardAction(false);
+            } else {
+                resetStamps();
+                cardEl.style.transition = 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                cardEl.style.transform = '';
+            }
+            currentX = 0;
+        });
+
+        sceneEl.addEventListener('pointercancel', () => {
+            isDragging = false;
+            resetStamps();
+            cardEl.style.transition = 'transform 0.4s ease';
+            cardEl.style.transform = '';
+        });
+
+        // --- QUIZ & TYPING LOGIC ---
+        function loadQuestion() {
+            answered = false;
+            hintUsed = false;
+
+            const currentItem = sessionQueue[currentIndex];
+            const optionsContainer = document.getElementById('options-container');
+            const typingContainer = document.getElementById('typing-container');
+            const typingInput = document.getElementById('typing-input');
+            const typingPattern = document.getElementById('typing-pattern');
+            const hintBtn = document.getElementById('hint-btn');
+            const checkTypingBtn = document.getElementById('check-typing-btn');
+            const feedback = document.getElementById('feedback');
+            const nextBtn = document.getElementById('next-btn');
+
+            optionsContainer.innerHTML = '';
+            feedback.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            typingPattern.classList.add('hidden');
+            typingPattern.textContent = '';
+
+            document.getElementById('question-counter').textContent = `${currentIndex + 1} / ${sessionQueue.length}`;
+            document.getElementById('score-counter').textContent = `Оноо: ${score}`;
+            document.getElementById('progress-fill').style.width = `${(currentIndex / sessionQueue.length) * 100}%`;
+
+            if (currentMode === 'typing') {
+                optionsContainer.classList.add('hidden');
+                typingContainer.classList.remove('hidden');
+                typingInput.disabled = false;
+                typingInput.value = '';
+                typingInput.className = '';
+                hintBtn.disabled = false;
+                checkTypingBtn.disabled = false;
+
+                const sampleSentence = pickRandomSentence(currentItem).replace('___', '_____');
+                document.getElementById('question-text').textContent = currentItem.mn;
+                document.getElementById('question-hint').textContent = `Жишээ: "${sampleSentence}"`;
+
+                setTimeout(() => typingInput.focus(), 50);
+                return;
+            }
+
+            optionsContainer.classList.remove('hidden');
+            typingContainer.classList.add('hidden');
+
+            let correctAnswer = '';
+            let distractors = [];
+
+            if (currentMode === 'prep') {
+                document.getElementById('question-text').textContent = `${currentItem.base} _____`;
+                document.getElementById('question-hint').textContent = `Утга: ${currentItem.mn}`;
+                correctAnswer = currentItem.prep;
+
+                let pool = allPreps.filter(p => p !== correctAnswer);
+                distractors = shuffle(pool).slice(0, 3);
+            } 
+            else if (currentMode === 'trans') {
+                document.getElementById('question-text').textContent = currentItem.full;
+                document.getElementById('question-hint').textContent = "Зөв монгол орчуулгыг сонгоно уу";
+                correctAnswer = currentItem.mn;
+
+                let pool = [...new Set(vocabulary.filter(v => v.mn !== correctAnswer).map(v => v.mn))];
+                distractors = shuffle(pool).slice(0, 3);
+            } 
+            else if (currentMode === 'sentence') {
+                const chosenSentence = pickRandomSentence(currentItem);
+                document.getElementById('question-text').textContent = chosenSentence;
+                document.getElementById('question-hint').textContent = "Өгүүлбэрийн утгад тохирох phrasal verb-ийг сонгоно уу";
+                correctAnswer = currentItem.full;
+
+                let pool = vocabulary.filter(v => v.full !== correctAnswer).map(v => v.full);
+                distractors = shuffle(pool).slice(0, 3);
+            }
+
+            const options = shuffle([correctAnswer, ...distractors]);
+
+            options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.onclick = () => checkAnswer(btn, option, correctAnswer, currentItem);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function showTypingHint() {
+            if (answered) return;
+            hintUsed = true;
+            const currentItem = sessionQueue[currentIndex];
+            const patternEl = document.getElementById('typing-pattern');
+            patternEl.textContent = buildPatternHint(currentItem.full);
+            patternEl.classList.remove('hidden');
+            document.getElementById('hint-btn').disabled = true;
+            document.getElementById('typing-input').focus();
+        }
+
+        function submitTypingAnswer() {
+            if (answered) return;
+            const currentItem = sessionQueue[currentIndex];
+            const inputEl = document.getElementById('typing-input');
+            const userVal = normalizeText(inputEl.value);
+            if (!userVal) return;
+
+            answered = true;
+            inputEl.disabled = true;
+            document.getElementById('hint-btn').disabled = true;
+            document.getElementById('check-typing-btn').disabled = true;
+
+            const feedback = document.getElementById('feedback');
+            const acceptedAnswers = [
+                normalizeText(currentItem.full),
+                ...currentItem.full.split('/').map(part => normalizeText(part))
+            ];
+
+            if (acceptedAnswers.includes(userVal)) {
+                playTone('correct');
+                inputEl.classList.add('input-correct');
+                score++;
+                combo++;
+                const baseGain = hintUsed ? 15 : 25;
+                const gained = baseGain + Math.min(combo * 3, 30);
+                totalXP += gained;
+                sessionXP += gained;
+                progressData[currentItem.id] = 2;
+                document.getElementById('score-counter').textContent = `Оноо: ${score}`;
+                feedback.className = 'feedback success';
+                feedback.innerHTML = `<strong>Яг зөв! (+${gained} XP)</strong> ${currentItem.full} — <em>${currentItem.mn}</em>`;
+            } else {
+                playTone('wrong');
+                inputEl.classList.add('input-wrong');
+                combo = 0;
+                progressData[currentItem.id] = 1;
+                sessionMistakes.push(currentItem);
+                feedback.className = 'feedback error';
+                feedback.innerHTML = `<strong>Зөв бичигдэх хэлбэр:</strong> <b>${currentItem.full}</b> (${currentItem.mn})`;
+            }
+
+            updateComboUI();
+            saveProgress();
+            feedback.classList.remove('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function checkAnswer(selectedBtn, selectedOption, correctAnswer, item) {
+            if (answered) return;
+            answered = true;
+
+            const buttons = document.querySelectorAll('.option-btn');
+            const feedback = document.getElementById('feedback');
+
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.textContent === correctAnswer) {
+                    btn.classList.add('correct');
+                }
+            });
+
+            if (selectedOption === correctAnswer) {
+                playTone('correct');
+                score++;
+                combo++;
+                const gained = 15 + Math.min(combo * 3, 30);
+                totalXP += gained;
+                sessionXP += gained;
+                progressData[item.id] = 2;
+                document.getElementById('score-counter').textContent = `Оноо: ${score}`;
+                feedback.className = 'feedback success';
+                feedback.innerHTML = `<strong>Зөв! (+${gained} XP)</strong> ${item.full} — <em>${item.mn}</em>`;
+            } else {
+                playTone('wrong');
+                combo = 0;
+                selectedBtn.classList.add('wrong');
+                progressData[item.id] = 1;
+                sessionMistakes.push(item);
+                feedback.className = 'feedback error';
+                feedback.innerHTML = `<strong>Алдлаа!</strong> Зөв хариулт: <b>${item.full}</b> (${item.mn})`;
+            }
+
+            updateComboUI();
+            saveProgress();
+            feedback.classList.remove('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < sessionQueue.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('flashcard-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-total').textContent = `/ ${sessionQueue.length}`;
+            document.getElementById('xp-earned-text').textContent = `+${sessionXP} XP цуглууллаа!`;
+
+            const retryBtn = document.getElementById('retry-mistakes-btn');
+            if (sessionMistakes.length > 0) {
+                retryBtn.classList.remove('hidden');
+                retryBtn.textContent = `Алдсан ${sessionMistakes.length} үгээ яг одоо давтах`;
+            } else {
+                retryBtn.classList.add('hidden');
+            }
+
+            const percentage = Math.round((score / sessionQueue.length) * 100);
+            if (percentage >= 80) {
+                playTone('win');
+                fireConfetti();
+            }
+
+            document.getElementById('result-message').textContent = 
+                percentage === 100 ? "Төгс гүйцэтгэл! Бүх үгийг зөв хариуллаа." : 
+                `Та ${percentage}% амжилт үзүүллээ. Алдсан үгнүүд 'Давтах' сан руу орсон.`;
+        }
+
+        function retrySessionMistakes() {
+            sessionQueue = shuffle([...sessionMistakes]);
+            sessionMistakes = [];
+            currentIndex = 0;
+            score = 0;
+            combo = 0;
+            sessionXP = 0;
+            updateComboUI();
+
+            document.getElementById('result-screen').classList.add('hidden');
+            if (currentMode === 'flashcard') {
+                document.getElementById('flashcard-screen').classList.remove('hidden');
+                loadFlashcard();
+            } else {
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                loadQuestion();
+            }
+        }
+
+        function startNextBatch() {
+            startSession(currentMode);
+        }
+
+        function goHome() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('flashcard-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            updateDashboard();
+        }
+
+        function resetAllProgress() {
+            if (confirm("Бүх цээжилсэн ахиц болон XP оноогоо тэглэх үү?")) {
+                progressData = {};
+                totalXP = 0;
+                saveProgress();
+            }
+        }
+
+        // --- DICTIONARY MODAL LOGIC ---
+        let dictFilter = 'all';
+
+        function openDictionary() {
+            document.getElementById('dict-modal').classList.remove('hidden');
+            renderDictionary();
+        }
+
+        function closeDictionary(e) {
+            if (!e || e.target.id === 'dict-modal') {
+                document.getElementById('dict-modal').classList.add('hidden');
+            }
+        }
+
+        function setDictFilter(filter, btnEl) {
+            dictFilter = filter;
+            document.querySelectorAll('.dict-tab').forEach(t => t.classList.remove('active'));
+            btnEl.classList.add('active');
+            renderDictionary();
+        }
+
+        function speakTextDirect(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const clean = text.replace(/\bsb\b/gi, 'somebody').replace(/\bsth\b/gi, 'something').replace('/', ' or ');
+            const u = new SpeechSynthesisUtterance(clean);
+            u.lang = 'en-US';
+            u.rate = 0.92;
+            window.speechSynthesis.speak(u);
+        }
+
+        function renderDictionary() {
+            const query = document.getElementById('dict-search').value.toLowerCase().trim();
+            const listEl = document.getElementById('dict-list');
+            listEl.innerHTML = '';
+
+            const filtered = vocabulary.filter(item => {
+                const status = progressData[item.id] || 0;
+                if (dictFilter === 'mastered' && status !== 2) return false;
+                if (dictFilter === 'learning' && status !== 1) return false;
+                if (query && !item.full.toLowerCase().includes(query) && !item.mn.toLowerCase().includes(query)) {
+                    return false;
+                }
+                return true;
+            });
+
+            filtered.forEach(item => {
+                const status = progressData[item.id] || 0;
+                const badgeClass = status === 2 ? 'st-mastered' : (status === 1 ? 'st-learning' : 'st-new');
+                const badgeText = status === 2 ? 'Цээжилсэн' : (status === 1 ? 'Давтах' : 'Шинэ');
+                const sampleSentence = item.sentences[0].replace('___', `<b>${item.full}</b>`);
+
+                const row = document.createElement('div');
+                row.className = 'dict-item';
+                row.innerHTML = `
+                    <div class="dict-item-main">
+                        <div>
+                            <span class="dict-id">#${item.id}</span>
+                            <strong class="dict-en">${item.full}</strong>
+                            <span class="dict-mn">— ${item.mn}</span>
+                        </div>
+                        <div class="dict-actions">
+                            <span class="st-badge ${badgeClass}">${badgeText}</span>
+                            <button class="mini-audio" onclick="speakTextDirect('${item.full.replace(/'/g, "\\'")}')">🔊</button>
+                        </div>
+                    </div>
+                    <div class="dict-ex">${sampleSentence}</div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        // --- KEYBOARD SHORTCUTS ---
+        document.getElementById('typing-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!answered) submitTypingAnswer();
+                else nextQuestion();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!document.getElementById('flashcard-screen').classList.contains('hidden')) {
+                if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+                if (e.code === 'ArrowRight') triggerCardAction(true);
+                if (e.code === 'ArrowLeft') triggerCardAction(false);
+            } else if (!document.getElementById('quiz-screen').classList.contains('hidden') && currentMode !== 'typing') {
+                if (['1', '2', '3', '4'].includes(e.key)) {
+                    const btns = document.querySelectorAll('.option-btn');
+                    const idx = parseInt(e.key) - 1;
+                    if (btns[idx] && !btns[idx].disabled) btns[idx].click();
+                } else if (e.code === 'Enter' || e.code === 'Space') {
+                    const nextBtn = document.getElementById('next-btn');
+                    if (!nextBtn.classList.contains('hidden')) nextBtn.click();
+                }
+            }
+        });
+
+        updateDashboard();
+    </script>
+</body>
+</html>
